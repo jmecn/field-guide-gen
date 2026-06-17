@@ -1,0 +1,22 @@
+{
+  "name": "Wolf Variants Table",
+  "category": "tfc:mechanics",
+  "icon": "minecraft:lead",
+  "pages": [
+    {
+      "type": "tfc:table",
+      "strings": [
+        { "text": "Variant", "bold": true },
+        { "text": "Climate", "bold": true },
+        { "text": "Pale" },
+        { "text": "Cold Desert, Temperate, Humid Oceanic (Plains)" },
+        { "text": "Ashen" },
+        { "text": "Arctic, Subarctic (Forests)" }
+      ],
+      "text": "",
+      "title": "Wolf Variant Locations",
+      "legend": [],
+      "columns": 1
+    }
+  ]
+}

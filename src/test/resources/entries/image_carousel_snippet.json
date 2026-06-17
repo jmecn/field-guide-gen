@@ -1,0 +1,16 @@
+{
+  "name": "Anvil Guide",
+  "category": "tfc:tfg_tips",
+  "icon": "minecraft:anvil",
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "title": "Work Bar",
+      "images": [
+        "tfg:textures/gui/field_guide/anvil_working_guide/work_bar_numbers.png",
+        "tfg:textures/gui/field_guide/anvil_working_guide/target_work_for_wrought_iron_pickaxe_head.png"
+      ],
+      "text": "Work bar reference images."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Spotlight Test",
+  "category": "tfc:waterflasks",
+  "icon": "waterflasks:bladder",
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "waterflasks:leather_side",
+      "title": "Leather Flask Side",
+      "text": "Flask Sides are used in both flask recipes."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:dead_bush,minecraft:spruce_sapling",
+      "title": "Multi Item",
+      "text": "Two items in one spotlight."
+    }
+  ]
+}

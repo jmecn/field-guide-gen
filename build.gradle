@@ -1,0 +1,70 @@
+plugins {
+    id 'java'
+}
+
+group = 'team.terrafirmgreg'
+version = '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.google.code.gson:gson:2.13.1'
+    implementation 'com.google.guava:guava:32.1.2-jre'
+    implementation 'org.apache.commons:commons-lang3:3.18.0'
+    implementation 'org.slf4j:slf4j-api:1.7.36'
+    implementation 'info.picocli:picocli:4.7.1'
+    implementation 'commons-io:commons-io:2.20.0'
+    implementation 'org.freemarker:freemarker:2.3.32'
+    implementation 'ch.qos.logback:logback-classic:1.5.13'
+
+    compileOnly 'org.projectlombok:lombok:1.18.38'
+    annotationProcessor 'org.projectlombok:lombok:1.18.38'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testCompileOnly 'org.projectlombok:lombok:1.18.38'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.38'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    workingDir = projectDir
+    useJUnitPlatform()
+}
+
+tasks.named('processResources') {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from('assets/lang') {
+        into 'assets/lang'
+    }
+}
+
+tasks.named('processTestResources') {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from('assets/lang') {
+        into 'assets/lang'
+    }
+}
+
+jar {
+    archiveBaseName = 'field-guide-gen'
+    manifest {
+        attributes('Main-Class': 'team.terrafirmgreg.fieldguide.cli.FieldGuideCli')
+    }
+    dependsOn configurations.runtimeClasspath
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
