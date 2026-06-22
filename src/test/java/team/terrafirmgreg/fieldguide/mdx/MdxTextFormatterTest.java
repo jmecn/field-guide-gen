@@ -49,4 +49,31 @@ class MdxTextFormatterTest {
         String out = MdxTextFormatter.formatToMdx("Press $(k:sneak)", null, null, null);
         assertTrue(out.contains("<KeyBind id=\"key.sneak\" />"));
     }
+
+    @Test
+    void consecutiveListItemsEachOnOwnLine() {
+        String out = MdxTextFormatter.formatToMdx(
+                "$(li)One$()$(li)Two$()$(li)Three$()",
+                null,
+                null,
+                null);
+        assertEquals("- One\n- Two\n- Three", out);
+    }
+
+    @Test
+    void nestedListItemsIndentAndBreakLines() {
+        String out = MdxTextFormatter.formatToMdx(
+                "$(li)Parent$()$(li2)Child$()$(li)Next$()",
+                null,
+                null,
+                null);
+        assertEquals("- Parent\n  - Child\n- Next", out);
+    }
+
+    @Test
+    void boldInsideColorUsesStrongNotMarkdownAsterisks() {
+        String out = MdxTextFormatter.formatToMdx("$(#490)$(bold)Steel$()$()", null, null, null);
+        assertTrue(out.contains("<Color hex=\"#449900\"><strong>Steel</strong></Color>"));
+        assertFalse(out.contains("**"));
+    }
 }

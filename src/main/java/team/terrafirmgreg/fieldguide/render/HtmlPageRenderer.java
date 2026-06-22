@@ -99,18 +99,36 @@ public class HtmlPageRenderer extends AbstractPageRenderer {
     }
 
     @Override
-    protected void renderMultiblockPage(List<String> buffer, PageMultiblock page) {
+    protected void renderMultiblockPage(BookEntry entry, List<String> buffer, PageMultiblock page) {
         parseMultiblockPage(buffer, page);
     }
 
     @Override
-    protected void renderMultiMultiblockPage(List<String> buffer, PageMultiMultiblock page) {
+    protected void renderMultiMultiblockPage(BookEntry entry, List<String> buffer, PageMultiMultiblock page) {
         parseMultiMultiblockPage(buffer, page);
     }
 
     @Override
     protected void renderTablePage(BookEntry entry, List<String> buffer, PageTable page) {
         parseTablePage(entry, buffer, page);
+    }
+
+    @Override
+    protected void renderRelationsPage(BookEntry entry, List<String> buffer, PageRelations page) {
+        formatTitle(entry, buffer, page.getTitle());
+        if (page.getEntries() != null) {
+            for (String relation : page.getEntries()) {
+                buffer.add("<p><a href=\"#\">" + TextFormatter.stripVanillaFormatting(relation) + "</a></p>\n");
+            }
+        }
+    }
+
+    @Override
+    protected void renderQuestPage(BookEntry entry, List<String> buffer, PageQuest page) {
+        formatTitle(entry, buffer, page.getTitle());
+        if (page.getTrigger() != null && !page.getTrigger().isBlank()) {
+            buffer.add("<p><em>Requires advancement: " + page.getTrigger() + "</em></p>\n");
+        }
     }
 
     @Override

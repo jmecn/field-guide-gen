@@ -65,10 +65,10 @@ public abstract class AbstractPageRenderer implements PageRenderer {
             emitEmptyPage(buffer);
         } else if (page instanceof PageMultiblock pageMultiblock) {
             formatTitle(entry, buffer, pageMultiblock.getName());
-            renderMultiblockPage(buffer, pageMultiblock);
+            renderMultiblockPage(entry, buffer, pageMultiblock);
             formatCenteredText(entry, buffer, pageMultiblock.getText());
         } else if (page instanceof PageMultiMultiblock pageMultiMultiblock) {
-            renderMultiMultiblockPage(buffer, pageMultiMultiblock);
+            renderMultiMultiblockPage(entry, buffer, pageMultiMultiblock);
             formatCenteredText(entry, buffer, pageMultiMultiblock.getText());
         } else if (page instanceof PageBetterAnvil pageBetterAnvil) {
             emitBetterAnvilPage(buffer, pageBetterAnvil);
@@ -85,6 +85,12 @@ public abstract class AbstractPageRenderer implements PageRenderer {
             formatText(entry, buffer, doubleRecipe.getText());
         } else if (page instanceof PageTable pageTable) {
             renderTablePage(entry, buffer, pageTable);
+        } else if (page instanceof PageRelations pageRelations) {
+            renderRelationsPage(entry, buffer, pageRelations);
+            formatText(entry, buffer, pageRelations.getText());
+        } else if (page instanceof PageQuest pageQuest) {
+            renderQuestPage(entry, buffer, pageQuest);
+            formatText(entry, buffer, pageQuest.getText());
         } else {
             log.warn("Unrecognized page type: {}, {}", page.getType(), page);
             onUnrecognizedPage(entry, buffer, page);
@@ -148,11 +154,15 @@ public abstract class AbstractPageRenderer implements PageRenderer {
 
     protected abstract void renderEntityPage(List<String> buffer, PageEntity page);
 
-    protected abstract void renderMultiblockPage(List<String> buffer, PageMultiblock page);
+    protected abstract void renderMultiblockPage(BookEntry entry, List<String> buffer, PageMultiblock page);
 
-    protected abstract void renderMultiMultiblockPage(List<String> buffer, PageMultiMultiblock page);
+    protected abstract void renderMultiMultiblockPage(BookEntry entry, List<String> buffer, PageMultiMultiblock page);
 
     protected abstract void renderTablePage(BookEntry entry, List<String> buffer, PageTable page);
+
+    protected abstract void renderRelationsPage(BookEntry entry, List<String> buffer, PageRelations page);
+
+    protected abstract void renderQuestPage(BookEntry entry, List<String> buffer, PageQuest page);
 
     protected abstract void onUnrecognizedPage(BookEntry entry, List<String> buffer, BookPage page);
 }

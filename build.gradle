@@ -60,7 +60,7 @@ tasks.named('processTestResources') {
 jar {
     archiveBaseName = 'field-guide-gen'
     manifest {
-        attributes('Main-Class': 'team.terrafirmgreg.fieldguide.cli.FieldGuideCli')
+        attributes('Main-Class': 'team.terrafirmgreg.fieldguide.FieldGuideCli')
     }
     dependsOn configurations.runtimeClasspath
     from {

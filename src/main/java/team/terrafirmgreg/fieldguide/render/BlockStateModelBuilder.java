@@ -17,7 +17,10 @@ public class BlockStateModelBuilder extends BaseModelBuilder {
     protected BlockModel loadModel(String modelId) {
         if (modelId.startsWith("#")) {
             List<String> blocks = assetLoader.loadBlockTag(modelId.substring(1));
-            modelId = blocks.get(0); 
+            if (blocks.isEmpty()) {
+                return new BlockModel();
+            }
+            modelId = blocks.get(0);
         }
         BlockModel blockModel = assetLoader.loadBlockModelWithState(modelId);
         if (!blockModel.hasElements()) {

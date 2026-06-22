@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import team.terrafirmgreg.fieldguide.asset.ItemImageResult;
 import team.terrafirmgreg.fieldguide.data.patchouli.BookEntry;
 import team.terrafirmgreg.fieldguide.data.patchouli.page.PageImage;
+import team.terrafirmgreg.fieldguide.data.patchouli.page.PageMultiblock;
+import team.terrafirmgreg.fieldguide.data.patchouli.page.PageQuest;
+import team.terrafirmgreg.fieldguide.data.patchouli.page.PageRelations;
 import team.terrafirmgreg.fieldguide.data.patchouli.page.PageSpotlight;
 import team.terrafirmgreg.fieldguide.data.tfc.page.PageTable;
 import team.terrafirmgreg.fieldguide.export.EntityRenderResolver;
@@ -52,7 +55,7 @@ class MdxPageRendererTest {
 
         String mdx = String.join("", entry.getBuffer());
 
-        assertTrue(mdx.contains("<a id=\"basics\" />"), "anchor before title");
+        assertTrue(mdx.contains("<span id=\"basics\" />"), "anchor before title");
         assertTrue(mdx.contains("## Basics"), "markdown heading");
         assertTrue(mdx.contains("manage your thirst"), "body text");
         assertTrue(mdx.contains("---"), "empty page divider");
@@ -240,5 +243,83 @@ class MdxPageRendererTest {
         assertTrue(mdx.contains("\"/modern/field-guide/assets/images/tfg/gui/work_bar_numbers.png\""));
         assertTrue(mdx.contains("\"/modern/field-guide/assets/images/tfg/gui/target_work.png\""));
         assertFalse(mdx.contains("border="));
+    }
+
+    @Test
+    void relationsPageProducesPatchouliRelations() throws Exception {
+        BookEntry entry;
+        try (InputStream in = getClass().getResourceAsStream("/entries/relations_snippet.json")) {
+            entry = JsonUtils.readFile(in, BookEntry.class);
+        }
+
+        PageRelations page = (PageRelations) entry.getPages().get(0);
+        renderer.renderPage(entry, page);
+
+        String mdx = String.join("", entry.getBuffer());
+        assertTrue(mdx.contains("<PatchouliRelations title=\"Further Reading\""));
+        assertTrue(mdx.contains("\"tfc:getting_started/size_and_weight\""));
+        assertTrue(mdx.contains("Optional footer text."));
+        assertFalse(mdx.contains("<UnsupportedPage"));
+    }
+
+    @Test
+    void questPageProducesPatchouliQuest() throws Exception {
+        BookEntry entry;
+        try (InputStream in = getClass().getResourceAsStream("/entries/quest_snippet.json")) {
+            entry = JsonUtils.readFile(in, BookEntry.class);
+        }
+
+        PageQuest page = (PageQuest) entry.getPages().get(0);
+        renderer.renderPage(entry, page);
+
+        String mdx = String.join("", entry.getBuffer());
+        assertTrue(mdx.contains("<PatchouliQuest title=\"Iron Age\" trigger=\"minecraft:story/iron_tools\" />"));
+        assertTrue(mdx.contains("Obtain iron tools."));
+        assertFalse(mdx.contains("<UnsupportedPage"));
+    }
+
+    @Test
+    void multiblockWithGlbUsesPatchouliMultiblockComponent() {
+        TextureRenderer textures = new TextureRenderer(null, null, null) {
+            @Override
+            public String generateMultiblockGLB(PageMultiblock page) {
+                return "assets/generated/test.glb";
+            }
+        };
+        MdxPageRenderer withGlb = new MdxPageRenderer(
+                null,
+                textures,
+                new MdxRecipeEmitter(null, EmiRecipeIndex.load(Path.of("missing-emi")), Map.of()),
+                new MdxLinkContext("en_us", "/modern/field-guide"),
+                EntityRenderResolver.fromMeta(Map.of()));
+
+        BookEntry entry = new BookEntry();
+        entry.setId("mechanics/blast_furnace");
+        entry.setRelId("blast_furnace");
+        PageMultiblock page = new PageMultiblock();
+        page.setType("patchouli:multiblock");
+        page.setMultiblockId("tfc:blast_furnace");
+
+        withGlb.renderPage(entry, page);
+
+        String mdx = String.join("", entry.getBuffer());
+        assertTrue(mdx.contains("<PatchouliMultiblock glb=\"/modern/field-guide/assets/generated/test.glb\" />"));
+        assertFalse(mdx.contains("MultiblockGlbViewer"));
+    }
+
+    @Test
+    void veinIndexMultiblockWithoutGlbUsesFallbackNotUnsupported() {
+        BookEntry entry = new BookEntry();
+        entry.setId("tfg_ores/earth_vein_index");
+        entry.setRelId("earth_vein_index");
+        PageMultiblock page = new PageMultiblock();
+        page.setType("patchouli:multiblock");
+        page.setMultiblockId("gtceu:earth_vein");
+
+        renderer.renderPage(entry, page);
+
+        String mdx = String.join("", entry.getBuffer());
+        assertTrue(mdx.contains("<PatchouliMultiblock fallback={{ \"multiblockId\": \"gtceu:earth_vein\" }} />"));
+        assertFalse(mdx.contains("<UnsupportedPage"));
     }
 }

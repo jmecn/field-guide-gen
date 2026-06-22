@@ -14,6 +14,8 @@ import team.terrafirmgreg.fieldguide.render.AbstractPageRenderer;
 import team.terrafirmgreg.fieldguide.render.TextureRenderer;
 import team.terrafirmgreg.fieldguide.mdx.emit.MdxRecipeEmitter;
 import team.terrafirmgreg.fieldguide.mdx.emit.PatchouliImageEmitter;
+import team.terrafirmgreg.fieldguide.mdx.emit.PatchouliQuestEmitter;
+import team.terrafirmgreg.fieldguide.mdx.emit.PatchouliRelationsEmitter;
 import team.terrafirmgreg.fieldguide.mdx.emit.PatchouliTableEmitter;
 import team.terrafirmgreg.fieldguide.mdx.MdxLinkContext;
 import team.terrafirmgreg.fieldguide.mdx.MdxTextFormatter;
@@ -43,7 +45,7 @@ public class MdxPageRenderer extends AbstractPageRenderer {
 
     @Override
     protected void emitPageAnchor(BookEntry entry, String anchor) {
-        entry.getBuffer().add("<a id=\"" + escapeAttr(anchor) + "\" />\n\n");
+        entry.getBuffer().add("<span id=\"" + escapeAttr(anchor) + "\" />\n\n");
     }
 
     @Override
@@ -246,36 +248,48 @@ public class MdxPageRenderer extends AbstractPageRenderer {
     }
 
     @Override
-    protected void renderMultiblockPage(List<String> buffer, PageMultiblock page) {
+    protected void renderMultiblockPage(BookEntry entry, List<String> buffer, PageMultiblock page) {
         try {
-            String glbPath = textureRenderer.generateMultiblockGLB(page);
-            if (glbPath != null && glbPath.endsWith(".glb")) {
-                buffer.add(String.format(
-                        "<MultiblockGlbViewer src=\"%s\" />\n\n",
-                        assetUrl(glbPath)));
-                return;
+            if (textureRenderer != null) {
+                String glbPath = textureRenderer.generateMultiblockGLB(page);
+                if (glbPath != null && glbPath.endsWith(".glb")) {
+                    buffer.add(String.format(
+                            "<PatchouliMultiblock glb=\"%s\" />\n\n",
+                            assetUrl(glbPath)));
+                    return;
+                }
             }
         } catch (Exception e) {
             log.error("Failed to generate multiblock GLB", e);
         }
-        emitUnsupported(buffer, page.getType());
+        if (emitVeinIndexMultiblockFallback(entry, buffer, page)) {
+            return;
+        }
+        emitMultiblockIdFallback(buffer, page.getMultiblockId());
+        if (page.getMultiblockId() == null || page.getMultiblockId().isBlank()) {
+            emitUnsupported(buffer, page.getType());
+        }
     }
 
     @Override
-    protected void renderMultiMultiblockPage(List<String> buffer, PageMultiMultiblock page) {
+    protected void renderMultiMultiblockPage(BookEntry entry, List<String> buffer, PageMultiMultiblock page) {
         try {
-            List<String> glbPaths = textureRenderer.generateMultiMultiblockGLB(page);
-            if (glbPaths != null && !glbPaths.isEmpty()) {
-                StringBuilder srcs = new StringBuilder("[");
-                for (int i = 0; i < glbPaths.size(); i++) {
-                    if (i > 0) {
-                        srcs.append(", ");
+            if (textureRenderer != null) {
+                List<String> glbPaths = textureRenderer.generateMultiMultiblockGLB(page);
+                if (glbPaths != null && !glbPaths.isEmpty()) {
+                    StringBuilder glbs = new StringBuilder("[");
+                    for (int i = 0; i < glbPaths.size(); i++) {
+                        if (i > 0) {
+                            glbs.append(", ");
+                        }
+                        glbs.append("\"").append(assetUrl(glbPaths.get(i))).append("\"");
                     }
-                    srcs.append("\"").append(assetUrl(glbPaths.get(i))).append("\"");
+                    glbs.append(']');
+                    buffer.add(String.format(
+                            "<PatchouliMultiblock variant=\"multi\" glbs={%s} />\n\n",
+                            glbs));
+                    return;
                 }
-                srcs.append(']');
-                buffer.add(String.format("<MultiblockGlbViewer srcs={%s} />\n\n", srcs));
-                return;
             }
         } catch (Exception e) {
             log.error("Failed to generate multi-multiblock GLB", e);
@@ -283,11 +297,63 @@ public class MdxPageRenderer extends AbstractPageRenderer {
         emitUnsupported(buffer, page.getType());
     }
 
+    /** Vein index entries may omit GLB; body text below still renders. */
+    private boolean emitVeinIndexMultiblockFallback(BookEntry entry, List<String> buffer, PageMultiblock page) {
+        if (!isVeinIndexEntry(entry)) {
+            return false;
+        }
+        if (page.getMultiblockId() != null && !page.getMultiblockId().isBlank()) {
+            emitMultiblockIdFallback(buffer, page.getMultiblockId());
+        } else {
+            buffer.add("<Muted>Vein layout preview is not available for this index entry.</Muted>\n\n");
+        }
+        return true;
+    }
+
+    private static boolean isVeinIndexEntry(BookEntry entry) {
+        if (entry == null) {
+            return false;
+        }
+        String relId = entry.getRelId();
+        if (relId != null && relId.endsWith("_vein_index")) {
+            return true;
+        }
+        String id = entry.getId();
+        return id != null && id.endsWith("_vein_index");
+    }
+
+    private void emitMultiblockIdFallback(List<String> buffer, String multiblockId) {
+        if (multiblockId == null || multiblockId.isBlank()) {
+            return;
+        }
+        buffer.add(String.format(
+                "<PatchouliMultiblock fallback={{ \"multiblockId\": \"%s\" }} />\n\n",
+                escapeAttr(multiblockId)));
+    }
+
     @Override
     protected void renderTablePage(BookEntry entry, List<String> buffer, PageTable pageTable) {
         formatTitle(entry, buffer, pageTable.getTitle());
         formatText(entry, buffer, pageTable.getText());
         tables.emit(buffer, pageTable);
+    }
+
+    @Override
+    protected void renderRelationsPage(BookEntry entry, List<String> buffer, PageRelations page) {
+        String title = page.getTitle();
+        if (title != null && !title.isBlank()) {
+            entry.addSearchContent(MdxTextFormatter.stripVanillaFormatting(title));
+        }
+        PatchouliRelationsEmitter.emit(buffer, page);
+    }
+
+    @Override
+    protected void renderQuestPage(BookEntry entry, List<String> buffer, PageQuest page) {
+        String title = page.getTitle();
+        if (title != null && !title.isBlank()) {
+            entry.addSearchContent(MdxTextFormatter.stripVanillaFormatting(title));
+        }
+        PatchouliQuestEmitter.emit(buffer, page);
     }
 
     @Override

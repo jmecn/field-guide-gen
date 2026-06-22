@@ -38,7 +38,7 @@ public class MultiblockSceneBuilder {
                         continue;
                     }
                     String model = mapping.get(String.valueOf(c));
-                    if (model == null || "AIR".equalsIgnoreCase(model) || "minecraft:air".equalsIgnoreCase(model)) {
+                    if (model == null || isNonRenderableBlock(model)) {
                         continue;
                     }
                     Vector3f location = v3(x * 16 + startX, y * 16 + startY, z * 16 + startZ);
@@ -49,5 +49,20 @@ public class MultiblockSceneBuilder {
             }
         }
         return root;
+    }
+
+    private static boolean isNonRenderableBlock(String model) {
+        if (model == null || model.isBlank()) {
+            return true;
+        }
+        if ("AIR".equalsIgnoreCase(model) || "minecraft:air".equalsIgnoreCase(model)) {
+            return true;
+        }
+        String blockId = model;
+        int bracket = blockId.indexOf('[');
+        if (bracket > 0) {
+            blockId = blockId.substring(0, bracket);
+        }
+        return "minecraft:water".equals(blockId) || "minecraft:lava".equals(blockId);
     }
 }

@@ -62,6 +62,9 @@ public class BaseModelBuilder {
     }
 
     public Node buildModel(BlockModel blockModel) {
+        if (blockModel == null || !blockModel.hasElements()) {
+            return new Node();
+        }
         Map<String, String> textures = blockModel.getTextures();
         Node node = new Node();
         for (ModelElement element : blockModel.getElements()) {

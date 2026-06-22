@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Patchouli $(...) markup → MDX (inline components + Markdown; lists may emit HTML fragments).
+ * Patchouli $(...) markup → Fumadocs-safe MDX (Markdown paragraphs/lists + inline JSX).
  */
 @Slf4j
 public class MdxTextFormatter {
@@ -45,61 +45,6 @@ public class MdxTextFormatter {
         "$(thing)", "$(#490)"
     );
 
-    private static final Map<String, Map<String, String>> ROOT_TAGS = createRootTags();
-
-    private static Map<String, Map<String, String>> createRootTags() {
-        Map<String, Map<String, String>> rootTags = new HashMap<>();
-
-        Map<String, String> pMap = new HashMap<>();
-        pMap.put("", "</p>\n");
-        pMap.put("p", "<br/>\n");
-        pMap.put("ol", "</p>\n<ol>\n\t<li>");
-        for (int i = 1; i <= 9; i++) {
-            pMap.put(listRootKey(i), pToList(i));
-        }
-        rootTags.put("p", Map.copyOf(pMap));
-
-        rootTags.put("ol", Map.of(
-            "", "</li>\n</ol>\n",
-            "ol", "</li>\n\t<li>",
-            "p", "</li>\n</ol><p>"
-        ));
-
-        Map<String, String> liCommon = new HashMap<>();
-        liCommon.put("", "</li>\n</ul>\n");
-        liCommon.put("p", "</li>\n</ul><p>");
-
-        for (int i = 1; i <= 9; i++) {
-            String liKey = listRootKey(i);
-            Map<String, String> liMap = new HashMap<>(liCommon);
-            for (int j = 1; j <= 9; j++) {
-                liMap.put(listRootKey(j), liToLi(j));
-            }
-            rootTags.put(liKey, liMap);
-        }
-
-        return rootTags;
-    }
-
-    private static String listRootKey(int level) {
-        return level == 1 ? "li" : "li" + level;
-    }
-
-    private static String listItemOpen(int level) {
-        if (level <= 1) {
-            return "<li>";
-        }
-        return "<li class=\"patchouli-li-" + level + "\">";
-    }
-
-    private static String pToList(int level) {
-        return "</p>\n<ul>\n\t" + listItemOpen(level);
-    }
-
-    private static String liToLi(int level) {
-        return "</li>\n\t" + listItemOpen(level);
-    }
-
     private static final Pattern SEARCH_STRIP_PATTERN = Pattern.compile("\\$\\([^)]*\\)");
     private static final Pattern FORMATTING_PATTERN = Pattern.compile("(\\$\\(([^)]*)\\))|§(.)");
     private static final Pattern OL_PATTERN = Pattern.compile("\\$\\\\(br\\\\) {2}[0-9+]. ");
@@ -107,7 +52,7 @@ public class MdxTextFormatter {
     private final List<String> buffer;
     private final Map<String, String> keybindings;
     private String root;
-    /** Inline closers only — never structural tags like {@code </li>}. */
+    /** Inline closers only — never structural tags like list markers. */
     private final List<String> inlineStack;
     private final LocalizationManager localizationManager;
     private final MdxLinkContext linkContext;
@@ -126,7 +71,6 @@ public class MdxTextFormatter {
         this.root = "p";
         this.inlineStack = new ArrayList<>();
 
-        this.buffer.add("<p>");
         processText(expandMacros(text, bookMacros));
     }
 
@@ -189,7 +133,7 @@ public class MdxTextFormatter {
         }
         List<String> buffer = new ArrayList<>();
         formatText(buffer, text, localizationManager, bookMacros, linkContext);
-        return String.join("", buffer).trim();
+        return MdxTextPostProcessor.sanitize(String.join("", buffer));
     }
 
     public static void formatText(
@@ -229,14 +173,18 @@ public class MdxTextFormatter {
         }
 
         flushInlineStack();
-        updateRoot("");
+        transitionRoot("");
     }
 
     private void processFormattingKey(String key, String text, int end) {
         if (key.isEmpty() || key.equals("reset") || key.equals("clear")) {
             resetInlineFormatting();
         } else if (key.equals("bold") || key.equals("l")) {
-            matchingTags("**", "**");
+            if (insideColor()) {
+                matchingTags("<strong>", "</strong>");
+            } else {
+                matchingTags("**", "**");
+            }
         } else if (key.equals("italic") || key.equals("italics") || key.equals("o")) {
             matchingTags("*", "*");
         } else if (key.equals("underline") || key.equals("n")) {
@@ -252,10 +200,10 @@ public class MdxTextFormatter {
         } else if (key.equals("br2") || key.equals("2br") || key.equals("p")) {
             lineBreak(2);
         } else if (key.equals("ol")) {
-            updateRoot("ol");
+            transitionRoot("ol");
         } else if (ListHelper.isListFormat(key)) {
             flushInlineStack();
-            updateRoot(listRootKey(ListHelper.extractListLevel(key)));
+            transitionRoot(listRootKey(ListHelper.extractListLevel(key)));
         } else if (key.startsWith("l:http")) {
             externalLinkOpen = true;
             String url = key.substring(2);
@@ -307,17 +255,21 @@ public class MdxTextFormatter {
     private void lineBreak(int count) {
         if (inListRoot()) {
             for (int i = 0; i < count; i++) {
-                buffer.add("<br/>\n");
+                buffer.add("\n");
             }
             return;
         }
         for (int i = 0; i < count; i++) {
-            updateRoot("p");
+            transitionRoot("p");
         }
     }
 
     private boolean inListRoot() {
-        return root.startsWith("li");
+        return root.startsWith("li") || "ol".equals(root);
+    }
+
+    private boolean insideColor() {
+        return inlineStack.stream().anyMatch(tag -> tag.equals("</Color>"));
     }
 
     private void appendKeybind(String keybindKey) {
@@ -410,12 +362,93 @@ public class MdxTextFormatter {
         return false;
     }
 
-    private void updateRoot(String newRoot) {
-        Map<String, String> rootMap = ROOT_TAGS.get(root);
-        if (rootMap != null && rootMap.containsKey(newRoot)) {
-            buffer.add(rootMap.get(newRoot));
-            root = newRoot;
+    private static String listRootKey(int level) {
+        return level == 1 ? "li" : "li" + level;
+    }
+
+    private static int listLevelFromRoot(String rootName) {
+        if ("li".equals(rootName)) {
+            return 1;
         }
+        if (rootName.startsWith("li") && rootName.length() > 2) {
+            return Character.digit(rootName.charAt(2), 10);
+        }
+        return 1;
+    }
+
+    private static String markdownListPrefix(int level) {
+        return "  ".repeat(Math.max(0, level - 1)) + "- ";
+    }
+
+    private void transitionRoot(String newRoot) {
+        if (root.equals(newRoot)) {
+            if ("p".equals(root)) {
+                buffer.add("\n\n");
+            } else if ("ol".equals(root)) {
+                buffer.add("\n1. ");
+            } else if (root.startsWith("li")) {
+                buffer.add("\n" + markdownListPrefix(listLevelFromRoot(root)));
+            }
+            return;
+        }
+
+        String out = transitionMarkdown(root, newRoot);
+        if (out != null && !out.isEmpty()) {
+            buffer.add(out);
+        }
+        root = newRoot;
+    }
+
+    /**
+     * Markdown structural transitions (replaces HTML {@code <p>/<ul>/<li>} from FGM TextFormatter).
+     */
+    private static String transitionMarkdown(String from, String to) {
+        if ("p".equals(from)) {
+            if ("".equals(to)) {
+                return "";
+            }
+            if ("p".equals(to)) {
+                return "\n\n";
+            }
+            if ("ol".equals(to)) {
+                return "\n\n1. ";
+            }
+            if (ListHelper.isListFormat(to)) {
+                return "\n\n" + markdownListPrefix(ListHelper.extractListLevel(to));
+            }
+        }
+
+        if ("ol".equals(from)) {
+            if ("".equals(to)) {
+                return "\n";
+            }
+            if ("p".equals(to)) {
+                return "\n\n";
+            }
+            if ("ol".equals(to)) {
+                return "\n1. ";
+            }
+        }
+
+        if (from.startsWith("li")) {
+            int fromLevel = listLevelFromRoot(from);
+            if ("".equals(to)) {
+                return "\n";
+            }
+            if ("p".equals(to)) {
+                return "\n\n";
+            }
+            if (ListHelper.isListFormat(to)) {
+                int toLevel = ListHelper.extractListLevel(to);
+                return "\n" + markdownListPrefix(toLevel);
+            }
+            if ("ol".equals(to)) {
+                return "\n\n1. ";
+            }
+        }
+
+        log.debug("Unhandled MDX root transition {} -> {}", from, to);
+        return "";
     }
 
     private static String escapeAttr(String value) {
