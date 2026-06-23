@@ -58,7 +58,7 @@ public class MdxPageRenderer extends AbstractPageRenderer {
         if (text == null || text.isBlank()) {
             return;
         }
-        MdxTextFormatter.formatText(buffer, text, localizationManager, bookMacros, linkContext);
+        buffer.add(MdxTextFormatter.formatToMdx(text, localizationManager, bookMacros, linkContext));
         buffer.add("\n\n");
         entry.addSearchContent(MdxTextFormatter.searchStrip(text));
     }

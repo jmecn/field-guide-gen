@@ -9,6 +9,7 @@ import team.terrafirmgreg.fieldguide.data.patchouli.page.PageMultiblock;
 import team.terrafirmgreg.fieldguide.data.patchouli.page.PageQuest;
 import team.terrafirmgreg.fieldguide.data.patchouli.page.PageRelations;
 import team.terrafirmgreg.fieldguide.data.patchouli.page.PageSpotlight;
+import team.terrafirmgreg.fieldguide.data.patchouli.page.PageText;
 import team.terrafirmgreg.fieldguide.data.tfc.page.PageTable;
 import team.terrafirmgreg.fieldguide.export.EntityRenderResolver;
 import team.terrafirmgreg.fieldguide.gson.JsonUtils;
@@ -305,6 +306,23 @@ class MdxPageRendererTest {
         String mdx = String.join("", entry.getBuffer());
         assertTrue(mdx.contains("<PatchouliMultiblock glb=\"/modern/field-guide/assets/generated/test.glb\" />"));
         assertFalse(mdx.contains("MultiblockGlbViewer"));
+    }
+
+    @Test
+    void textPageEscapesAngleBracketPlaceholders() {
+        BookEntry entry = new BookEntry();
+        PageText page = new PageText();
+        page.setType("patchouli:text");
+        page.setText(
+                "Scheme $(bold)sns:prevented_in_item_containers$(), template $(bold)prevented_in_<registry_name>$(), example $(bold)sns:prevented_in_straw_basket$().");
+
+        renderer.renderPage(entry, page);
+
+        String mdx = String.join("", entry.getBuffer());
+        assertTrue(mdx.contains("**`sns:prevented_in_item_containers`**"));
+        assertTrue(mdx.contains("**`prevented_in_<registry_name>`**"));
+        assertTrue(mdx.contains("**`sns:prevented_in_straw_basket`**"));
+        assertFalse(mdx.contains("**prevented_in_<registry_name>**"));
     }
 
     @Test

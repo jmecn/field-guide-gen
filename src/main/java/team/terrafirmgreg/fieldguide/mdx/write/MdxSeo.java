@@ -6,7 +6,6 @@ import team.terrafirmgreg.fieldguide.mdx.MdxLinkContext;
 public final class MdxSeo {
 
     public static final String DEFAULT_OG_IMAGE = "/logo.png";
-    public static final String SPLASH_IMAGE = MdxLinkContext.DEFAULT_SITE_BASE + "/_images/splash.png";
 
     private MdxSeo() {}
 

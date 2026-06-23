@@ -43,7 +43,7 @@ public class MultiblockSceneBuilder {
                     }
                     Vector3f location = v3(x * 16 + startX, y * 16 + startY, z * 16 + startZ);
                     Node node = modelBuilder.buildModel(model);
-                    node.getLocalTransform().setTranslation(location);
+                    node.getLocalTransform().getTranslation().addLocal(location);
                     root.attachChild(node);
                 }
             }

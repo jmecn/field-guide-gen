@@ -26,8 +26,7 @@ public class MdxSiteWriter {
     private static final Pattern SEARCH_STRIP_PATTERN = Pattern.compile("\\$\\([^)]*\\)");
     private static final List<String> SITE_IMAGES = List.of(
             "placeholder_16.png",
-            "placeholder_64.png",
-            "splash.png");
+            "placeholder_64.png");
 
     private final Path outputRoot;
     private final Path contentRoot;
@@ -53,7 +52,7 @@ public class MdxSiteWriter {
     private void copySiteImages() throws IOException {
         Path textures = Path.of("assets/textures");
         if (!Files.isDirectory(textures)) {
-            log.warn("Missing assets/textures — splash/placeholders will be skipped");
+            log.warn("Missing assets/textures — site placeholders will be skipped");
             return;
         }
         Path dest = publicRoot.resolve("_images");
@@ -110,8 +109,8 @@ public class MdxSiteWriter {
     private void writeLocaleIndex(Path localeRoot, Book book, String locale, String homeDescription)
             throws IOException {
         StringBuilder body = new StringBuilder();
-        body.append(MdxFrontmatterWriter.localeIndex(book, locale, homeDescription, MdxSeo.SPLASH_IMAGE));
-        body.append("![](").append(MdxSeo.SPLASH_IMAGE).append(")\n\n");
+        body.append(MdxFrontmatterWriter.localeIndex(
+                book, locale, homeDescription, MdxSeo.DEFAULT_OG_IMAGE));
         body.append(homeDescription).append("\n\n");
         body.append("## ").append(localizationManager.translate(I18n.CATEGORIES)).append("\n\n");
         body.append("<PatchouliCategoryCard categories={");

@@ -3,10 +3,10 @@ package team.terrafirmgreg.fieldguide.render;
 import lombok.extern.slf4j.Slf4j;
 import team.terrafirmgreg.fieldguide.localization.I18n;
 import team.terrafirmgreg.fieldguide.localization.LocalizationManager;
+import team.terrafirmgreg.fieldguide.parse.PatchouliTextParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -33,13 +33,9 @@ public class TextFormatter {
         Map.entry("f", "#FFFFFF")
     );
 
-    private static final Map<String, String> DEFAULT_MACROS = Map.of(
-        "$(list", "$(li",
-        "/$", "$()",
-        "<br>", "$(br)",
-        "$(item)", "$(#b0b)",
-        "$(thing)", "$(#490)"
-    );
+    private static final Pattern SEARCH_STRIP_PATTERN = Pattern.compile("\\$\\([^)]*\\)");
+    private static final Pattern FORMATTING_PATTERN = Pattern.compile("(\\$\\(([^)]*)\\))|§(.)");
+    private static final Pattern OL_PATTERN = Pattern.compile("\\$\\\\(br\\\\) {2}[0-9+]. ");
 
     private static final Map<String, Map<String, String>> ROOT_TAGS = createRootTags();
 
@@ -96,10 +92,6 @@ public class TextFormatter {
         return "</li>\n\t" + listItemOpen(level);
     }
 
-    private static final Pattern SEARCH_STRIP_PATTERN = Pattern.compile("\\$\\([^)]*\\)");
-    private static final Pattern FORMATTING_PATTERN = Pattern.compile("(\\$\\(([^)]*)\\))|§(.)");
-    private static final Pattern OL_PATTERN = Pattern.compile("\\$\\\\(br\\\\) {2}[0-9+]. ");
-
     private final List<String> buffer;
     private final Map<String, String> keybindings;
     private String root;
@@ -120,34 +112,7 @@ public class TextFormatter {
         this.inlineStack = new ArrayList<>();
 
         this.buffer.add("<p>");
-        processText(expandMacros(text, bookMacros));
-    }
-
-    public static Map<String, String> mergeMacros(Map<String, String> bookMacros) {
-        Map<String, String> merged = new LinkedHashMap<>(DEFAULT_MACROS);
-        if (bookMacros != null) {
-            merged.putAll(bookMacros);
-        }
-        return merged;
-    }
-
-    public static String expandMacros(String text, Map<String, String> bookMacros) {
-        if (text == null) {
-            return "";
-        }
-        Map<String, String> macros = mergeMacros(bookMacros);
-        String actualText = text;
-        for (int i = 0; i < 10; i++) {
-            String newText = actualText;
-            for (Map.Entry<String, String> entry : macros.entrySet()) {
-                newText = newText.replace(entry.getKey(), entry.getValue());
-            }
-            if (newText.equals(actualText)) {
-                break;
-            }
-            actualText = newText;
-        }
-        return actualText;
+        processText(new PatchouliTextParser(bookMacros).expandMacros(text));
     }
 
     public static String searchStrip(String input) {
