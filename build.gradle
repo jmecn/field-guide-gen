@@ -1,5 +1,10 @@
 plugins {
     id 'java'
+    id 'application'
+}
+
+application {
+    mainClass = 'team.terrafirmgreg.fieldguide.FieldGuideCli'
 }
 
 group = 'team.terrafirmgreg'
@@ -27,30 +32,13 @@ dependencies {
 
     compileOnly 'org.projectlombok:lombok:1.18.38'
     annotationProcessor 'org.projectlombok:lombok:1.18.38'
-
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testCompileOnly 'org.projectlombok:lombok:1.18.38'
-    testAnnotationProcessor 'org.projectlombok:lombok:1.18.38'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-test {
-    workingDir = projectDir
-    useJUnitPlatform()
-}
-
 tasks.named('processResources') {
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    from('assets/lang') {
-        into 'assets/lang'
-    }
-}
-
-tasks.named('processTestResources') {
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
     from('assets/lang') {
         into 'assets/lang'

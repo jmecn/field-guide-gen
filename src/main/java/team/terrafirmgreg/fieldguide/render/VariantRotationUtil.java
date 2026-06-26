@@ -19,7 +19,7 @@ final class VariantRotationUtil {
         Vector3f rotatedCenter = rotation.mult(BLOCK_CENTER, new Vector3f());
         Vector3f offset = BLOCK_CENTER.subtract(rotatedCenter, new Vector3f());
         node.getLocalTransform().setRotation(rotation);
-        node.getLocalTransform().getTranslation().addLocal(offset);
+        node.getLocalTransform().setTranslation(offset);
     }
 
     static Quaternion rotationFromDegrees(int x, int y, int z) {
@@ -29,7 +29,7 @@ final class VariantRotationUtil {
             result.multLocal(new Quaternion().rotateX((float) Math.toRadians(x)));
         }
         if (y != 0) {
-            result.multLocal(new Quaternion().rotateY((float) Math.toRadians(y)));
+            result.multLocal(new Quaternion().rotateY((float) Math.toRadians(-y)));
         }
         if (z != 0) {
             result.multLocal(new Quaternion().rotateZ((float) Math.toRadians(z)));

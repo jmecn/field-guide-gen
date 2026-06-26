@@ -6,11 +6,6 @@ import team.terrafirmgreg.fieldguide.mdx.MdxGenerator;
 
 import java.util.concurrent.Callable;
 
-/**
- * field-guide-gen CLI: static HTML ({@link team.terrafirmgreg.fieldguide.output.html.HtmlOutputBackend})
- * and Fumadocs MDX ({@link team.terrafirmgreg.fieldguide.output.mdx.MdxOutputBackend})
- * via {@link team.terrafirmgreg.fieldguide.core.BookGenerationRunner}.
- */
 @CommandLine.Command(
         name = "field-guide-gen",
         description = "Field Guide site generator (HTML + experimental MDX)",
