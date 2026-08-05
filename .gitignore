@@ -4,7 +4,7 @@
 /.gradle/
 /.gradle-local/
 /HeadlessMC/
-output/
+/output/
 build.json
 target/
 !.mvn/wrapper/maven-wrapper.jar
